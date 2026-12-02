@@ -426,25 +426,11 @@
     return (tmp.textContent || tmp.innerText || '').trim();
   }
 
-  function extractKeyTokens(hintText) {
-    // Extract unique numbers from the hint step so pupil must engage with the actual maths
-    const nums = hintText.match(/\d+/g) || [];
-    const unique = [];
-    nums.forEach(n => { if (!unique.includes(n)) unique.push(n); });
-    return unique;
-  }
-
-  function isStepTypedEnough(userText, hintPlain) {
-    const cleaned = userText.trim().toLowerCase();
-    if (cleaned.length < 3) return false;
-    const keyNums = extractKeyTokens(hintPlain);
-    if (keyNums.length === 0) {
-      return cleaned.length >= 8;
-    }
-    // Check that at least the key numbers (up to first 3 unique numbers, or all if <= 3) appear in what they typed
-    const required = keyNums.slice(0, Math.min(3, keyNums.length));
-    const matched = required.filter(num => cleaned.includes(num)).length;
-    return matched >= Math.max(1, required.length - (required.length >= 3 ? 1 : 0)) && cleaned.length >= 4;
+  function isStepTypedEnough(userText) {
+    // Frustration-free check: accept any genuine short calculation or note (4+ non-space chars)
+    // so she never gets stuck on hidden keyword/number traps, while still preventing 1-character spam.
+    const compact = userText.replace(/\s+/g, '');
+    return compact.length >= 4;
   }
 
   function renderAlignedMyTurnYourTurn(q) {
@@ -503,7 +489,7 @@
             </div>
             <div class="flex items-center gap-1.5">
               <input id="yt-inp-${i}" data-idx="${i}" type="text" autocomplete="off"
-                placeholder="Type Step ${i + 1}..."
+                placeholder="Copy or summarise Step ${i + 1} (e.g. √9=3)..."
                 class="yt-inp flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-900 border-2 border-slate-700 focus:border-amber-400 text-xs font-bold text-white focus:outline-none" />
               <span id="yt-tick-${i}" class="w-5 text-center text-sm font-black text-slate-600 shrink-0">&bull;</span>
             </div>
