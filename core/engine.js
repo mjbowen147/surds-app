@@ -427,17 +427,16 @@
   }
 
   function isStepTypedEnough(userText) {
-    // Frustration-free check: accept any genuine short calculation or note (4+ non-space chars)
-    // so she never gets stuck on hidden keyword/number traps, while still preventing 1-character spam.
+    // Frustration-free check: accept any short calculation or maths term (2+ non-space chars, e.g. 25, √4, 5√3)
     const compact = userText.replace(/\s+/g, '');
-    return compact.length >= 4;
+    return compact.length >= 2;
   }
 
   function renderAlignedMyTurnYourTurn(q) {
     const hintBox = $('q-hints');
     const labels = ['Step 1 · Nudge', 'Step 2 · Method', 'Step 3 · Solution'];
     const plainHints = q.hints.map(stripHtml);
-    const showYourTurn = state.yourTurnEnabled && !state.solvedCurrent;
+    const showYourTurn = state.yourTurnEnabled && !state.solvedCurrent && q.inputType !== 'mcq';
 
     if (showYourTurn) {
       state.yourTurnRequired = true;
@@ -489,7 +488,7 @@
             </div>
             <div class="flex items-center gap-1.5">
               <input id="yt-inp-${i}" data-idx="${i}" type="text" autocomplete="off"
-                placeholder="Copy or summarise Step ${i + 1} (e.g. √9=3)..."
+                placeholder="Type Step ${i + 1} maths (e.g. √25×√3)..."
                 class="yt-inp flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-900 border-2 border-slate-700 focus:border-amber-400 text-xs font-bold text-white focus:outline-none" />
               <span id="yt-tick-${i}" class="w-5 text-center text-sm font-black text-slate-600 shrink-0">&bull;</span>
             </div>
