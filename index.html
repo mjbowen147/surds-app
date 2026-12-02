@@ -124,10 +124,10 @@
       <!-- Level Selector Strip -->
       <div id="level-pills" class="pointer-events-auto flex flex-wrap justify-center gap-1 mb-2 max-w-xl"></div>
 
-      <!-- Question Card + Optional "Your Turn" Side Panel -->
-      <div class="w-full flex flex-col lg:flex-row items-start justify-center gap-3">
-        <!-- Question Card -->
-        <div class="panel border-2 border-teal-500/60 rounded-2xl p-3.5 md:p-4 shadow-2xl pointer-events-auto w-full max-w-xl">
+      <!-- Single Unified Frame (Calm, Low Cognitive Load) -->
+      <div id="unified-card" class="panel border-2 border-teal-500/60 rounded-2xl shadow-2xl pointer-events-auto w-full max-w-xl flex flex-col lg:flex-row items-stretch overflow-hidden">
+        <!-- Left Half: Question, Answer & Hints -->
+        <div class="p-3.5 md:p-4 flex-1 min-w-0 flex flex-col justify-between">
         <!-- Card Header -->
         <div class="flex items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
@@ -195,32 +195,31 @@
         </div>
       </div>
 
-        <!-- "Your Turn" Side Panel (Opens when Full Solution 3/3 is revealed) -->
-        <div id="your-turn-panel" class="hidden panel border-2 border-amber-400/90 rounded-2xl p-3.5 shadow-2xl pointer-events-auto w-full lg:w-80 shrink-0">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <div class="text-xs font-black uppercase tracking-wider text-amber-300">&#9997;&#65039; Your Turn · Type Each Step</div>
-            <span id="yt-progress" class="px-2 py-0.5 rounded-full bg-amber-950 border border-amber-400/60 text-[10px] font-black text-amber-200">0 / 3</span>
+        <!-- Right Half: Integrated "Your Turn" Column (Same Unified Frame, Equal Height) -->
+        <div id="your-turn-panel" class="hidden bg-slate-950/60 border-t lg:border-t-0 lg:border-l border-slate-700/80 p-3.5 md:p-4 w-full lg:w-72 shrink-0 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-black uppercase tracking-wider text-amber-300">&#9997;&#65039; Your Turn</span>
+              <span id="yt-progress" class="px-2 py-0.5 rounded-full bg-slate-900 border border-amber-400/50 text-[10px] font-black text-amber-200">0 / 3</span>
+            </div>
+
+            <!-- Compact Maths Symbol Strip -->
+            <div class="flex items-center justify-between gap-1 mb-3">
+              <button type="button" data-sym="&radic;" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-teal-500/40 text-xs font-black text-teal-300">&radic;</button>
+              <button type="button" data-sym="&times;" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-white">&times;</button>
+              <button type="button" data-sym="&divide;" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-white">&divide;</button>
+              <button type="button" data-sym="&sup2;" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-yellow-300">&sup2;</button>
+              <button type="button" data-sym="+" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-white">+</button>
+              <button type="button" data-sym="-" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-white">&minus;</button>
+              <button type="button" data-sym="=" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-amber-300">=</button>
+            </div>
+
+            <!-- 3 Clean Step Inputs -->
+            <div id="yt-steps" class="space-y-2.5"></div>
           </div>
-          <p class="text-[11px] text-slate-300 leading-snug mb-2.5">
-            Work through the solution by typing each stage below (you can copy from the hints) to unlock <strong>Check Answer</strong>!
-          </p>
 
-          <!-- Quick Maths Symbol Buttons -->
-          <div class="flex flex-wrap gap-1 mb-2.5">
-            <button type="button" data-sym="&radic;" class="yt-sym px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-teal-500/50 text-xs font-black text-teal-300">&radic;</button>
-            <button type="button" data-sym="&times;" class="yt-sym px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-white">&times;</button>
-            <button type="button" data-sym="&divide;" class="yt-sym px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-white">&divide;</button>
-            <button type="button" data-sym="&sup2;" class="yt-sym px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-yellow-300">&sup2;</button>
-            <button type="button" data-sym="+" class="yt-sym px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-white">+</button>
-            <button type="button" data-sym="-" class="yt-sym px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-white">&minus;</button>
-            <button type="button" data-sym="=" class="yt-sym px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-amber-300">=</button>
-          </div>
-
-          <!-- 3 Step Inputs -->
-          <div id="yt-steps" class="space-y-2"></div>
-
-          <div id="yt-status" class="mt-2.5 text-[11px] font-bold text-amber-200 text-center">
-            Complete all 3 steps to unlock Check Answer!
+          <div id="yt-status" class="mt-3 pt-2.5 border-t border-slate-800 text-[11px] font-bold text-slate-300 text-center">
+            Type each step to unlock Check Answer
           </div>
         </div>
       </div>

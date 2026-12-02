@@ -215,12 +215,17 @@
     hintBox.classList.add('hidden');
     hintBox.innerHTML = '';
 
-    // Reset "Your Turn" panel on new question
+    // Reset "Your Turn" panel on new question & collapse unified frame back to compact width
     state.yourTurnRequired = false;
     state.yourTurnDone = false;
     state.activeYtInput = null;
     const ytPanel = $('your-turn-panel');
     if (ytPanel) ytPanel.classList.add('hidden');
+    const uCard = $('unified-card');
+    if (uCard) {
+      uCard.classList.remove('max-w-4xl');
+      uCard.classList.add('max-w-xl');
+    }
 
     const inputArea = $('q-input-area');
     const keypad = $('q-keypad');
@@ -515,6 +520,11 @@
     });
 
     evaluateAllSteps();
+    const uCard = $('unified-card');
+    if (uCard) {
+      uCard.classList.remove('max-w-xl');
+      uCard.classList.add('max-w-4xl');
+    }
     panel.classList.remove('hidden');
     if (inputs[0]) inputs[0].focus();
   }
@@ -1211,6 +1221,11 @@
       if (!state.yourTurnEnabled) {
         state.yourTurnRequired = false;
         $('your-turn-panel').classList.add('hidden');
+        const uCard = $('unified-card');
+        if (uCard) {
+          uCard.classList.remove('max-w-4xl');
+          uCard.classList.add('max-w-xl');
+        }
       }
     });
 
