@@ -215,15 +215,13 @@
     hintBox.classList.add('hidden');
     hintBox.innerHTML = '';
 
-    // Reset "Your Turn" panel on new question & collapse unified frame back to compact width
+    // Reset "Your Turn" state on new question & collapse unified frame back to compact width
     state.yourTurnRequired = false;
     state.yourTurnDone = false;
     state.activeYtInput = null;
-    const ytPanel = $('your-turn-panel');
-    if (ytPanel) ytPanel.classList.add('hidden');
     const uCard = $('unified-card');
     if (uCard) {
-      uCard.classList.remove('max-w-4xl');
+      uCard.classList.remove('max-w-3xl');
       uCard.classList.add('max-w-xl');
     }
 
@@ -449,29 +447,76 @@
     return matched >= Math.max(1, required.length - (required.length >= 3 ? 1 : 0)) && cleaned.length >= 4;
   }
 
-  function openYourTurnPanel(q) {
-    if (!state.yourTurnEnabled || state.solvedCurrent) return;
-    state.yourTurnRequired = true;
-    state.yourTurnDone = false;
-
-    const panel = $('your-turn-panel');
-    const stepsEl = $('yt-steps');
+  function renderAlignedMyTurnYourTurn(q) {
+    const hintBox = $('q-hints');
+    const labels = ['Step 1 · Nudge', 'Step 2 · Method', 'Step 3 · Solution'];
     const plainHints = q.hints.map(stripHtml);
-    const stepNames = ['Step 1', 'Step 2', 'Step 3'];
+    const showYourTurn = state.yourTurnEnabled && !state.solvedCurrent;
 
-    stepsEl.innerHTML = plainHints.map((txt, i) => `
-      <div class="yt-row flex flex-col gap-1">
-        <div class="flex items-center justify-between">
-          <label class="text-[11px] font-extrabold text-amber-300">${stepNames[i]}</label>
-          <span id="yt-tick-${i}" class="text-[11px] font-black text-slate-500">Type step...</span>
+    if (showYourTurn) {
+      state.yourTurnRequired = true;
+      state.yourTurnDone = false;
+      const uCard = $('unified-card');
+      if (uCard) {
+        uCard.classList.remove('max-w-xl');
+        uCard.classList.add('max-w-3xl');
+      }
+    }
+
+    if (!showYourTurn) {
+      let html = '';
+      for (let i = 0; i < q.hints.length; i++) {
+        html += `<div class="text-xs md:text-sm text-sky-100 leading-snug ${i > 0 ? 'mt-1.5 pt-1.5 border-t border-sky-800/70' : ''}">
+          <span class="font-extrabold text-amber-300 uppercase text-[10px] tracking-wider mr-1.5">${labels[i]}:</span>
+          <span>${q.hints[i]}</span>
+        </div>`;
+      }
+      hintBox.innerHTML = html;
+      return;
+    }
+
+    // Aligned row-by-row My Turn (left) ↔ Your Turn (right) inside the single card!
+    hintBox.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-sky-800/80">
+        <span class="text-[11px] font-black uppercase tracking-wider text-sky-300">&#128161; My Turn (Worked Steps)</span>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">&#9997;&#65039; Your Turn</span>
+          <span id="yt-progress" class="px-2 py-0.5 rounded-full bg-slate-900 border border-amber-400/50 text-[10px] font-black text-amber-200">0 / ${q.hints.length}</span>
+          <div class="flex items-center gap-0.5 ml-1">
+            <button type="button" data-sym="&radic;" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-teal-500/50 text-[11px] font-black text-teal-300">&radic;</button>
+            <button type="button" data-sym="&times;" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-white">&times;</button>
+            <button type="button" data-sym="&divide;" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-white">&divide;</button>
+            <button type="button" data-sym="&sup2;" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-yellow-300">&sup2;</button>
+            <button type="button" data-sym="+" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-white">+</button>
+            <button type="button" data-sym="-" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-white">&minus;</button>
+            <button type="button" data-sym="=" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-amber-300">=</button>
+          </div>
         </div>
-        <input id="yt-inp-${i}" data-idx="${i}" type="text" autocomplete="off"
-          placeholder="Copy or write ${stepNames[i].toLowerCase()}..."
-          class="yt-inp w-full px-2.5 py-2 rounded-xl bg-slate-900 border-2 border-slate-700 focus:border-amber-400 text-xs font-bold text-white focus:outline-none" />
       </div>
-    `).join('');
 
-    const inputs = Array.from(stepsEl.querySelectorAll('.yt-inp'));
+      <div class="space-y-2">
+        ${q.hints.map((h, i) => `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 items-center ${i > 0 ? 'pt-2 border-t border-sky-800/50' : ''}">
+            <div class="text-xs md:text-sm text-sky-100 leading-snug">
+              <span class="font-extrabold text-amber-300 uppercase text-[10px] tracking-wider mr-1">${labels[i]}:</span>
+              <span>${h}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="yt-inp-${i}" data-idx="${i}" type="text" autocomplete="off"
+                placeholder="Type Step ${i + 1}..."
+                class="yt-inp flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-900 border-2 border-slate-700 focus:border-amber-400 text-xs font-bold text-white focus:outline-none" />
+              <span id="yt-tick-${i}" class="w-5 text-center text-sm font-black text-slate-600 shrink-0">&bull;</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div id="yt-status" class="mt-2 pt-2 border-t border-sky-800/60 text-[11px] font-bold text-amber-200 text-center">
+        Type each step across from the hint to unlock Check Answer
+      </div>
+    `;
+
+    const inputs = Array.from(hintBox.querySelectorAll('.yt-inp'));
     state.activeYtInput = inputs[0] || null;
 
     function evaluateAllSteps() {
@@ -481,13 +526,13 @@
         const tick = $(`yt-tick-${idx}`);
         if (ok) {
           doneCount++;
-          tick.textContent = '✓ Done';
-          tick.className = 'text-[11px] font-black text-emerald-400';
+          tick.textContent = '✓';
+          tick.className = 'w-5 text-center text-sm font-black text-emerald-400 shrink-0';
           inp.classList.remove('border-slate-700');
           inp.classList.add('border-emerald-400');
         } else {
-          tick.textContent = 'Type step...';
-          tick.className = 'text-[11px] font-black text-slate-500';
+          tick.textContent = '•';
+          tick.className = 'w-5 text-center text-sm font-black text-slate-600 shrink-0';
           inp.classList.remove('border-emerald-400');
           inp.classList.add('border-slate-700');
         }
@@ -500,11 +545,12 @@
       const statusEl = $('yt-status');
       if (state.yourTurnDone) {
         statusEl.textContent = '✅ All 3 steps done! Now check your final answer!';
-        statusEl.className = 'mt-2.5 text-[11px] font-black text-emerald-300 text-center';
+        statusEl.className = 'mt-2 pt-2 border-t border-sky-800/60 text-[11px] font-black text-emerald-300 text-center';
         if (!wasDone) playSound('correct');
       } else {
-        statusEl.textContent = `Complete ${inputs.length - doneCount} more ${inputs.length - doneCount === 1 ? 'step' : 'steps'} to unlock Check Answer!`;
-        statusEl.className = 'mt-2.5 text-[11px] font-bold text-amber-200 text-center';
+        const left = inputs.length - doneCount;
+        statusEl.textContent = `Complete ${left} more ${left === 1 ? 'step' : 'steps'} across from the hint to unlock Check Answer`;
+        statusEl.className = 'mt-2 pt-2 border-t border-sky-800/60 text-[11px] font-bold text-amber-200 text-center';
       }
     }
 
@@ -519,13 +565,18 @@
       });
     });
 
+    hintBox.querySelectorAll('.yt-sym').forEach(btn => {
+      btn.addEventListener('click', () => {
+        playSound('click');
+        const inp = state.activeYtInput || $('yt-inp-0');
+        if (!inp) return;
+        inp.value += btn.dataset.sym;
+        inp.focus();
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
+
     evaluateAllSteps();
-    const uCard = $('unified-card');
-    if (uCard) {
-      uCard.classList.remove('max-w-xl');
-      uCard.classList.add('max-w-4xl');
-    }
-    panel.classList.remove('hidden');
     if (inputs[0]) inputs[0].focus();
   }
 
@@ -537,17 +588,19 @@
     state.hintStep++;
     const hintBox = $('q-hints');
     hintBox.classList.remove('hidden');
-    const labels = ['Step 1 · Nudge', 'Step 2 · Method', 'Step 3 · Worked Solution'];
-    let html = '';
-    for (let i = 0; i < state.hintStep; i++) {
-      html += `<div class="text-xs md:text-sm text-sky-100 leading-snug ${i > 0 ? 'mt-1.5 pt-1.5 border-t border-sky-800/70' : ''}">
-        <span class="font-extrabold text-amber-300 uppercase text-[10px] tracking-wider mr-1.5">${labels[i]}:</span>
-        <span>${q.hints[i]}</span>
-      </div>`;
-    }
-    hintBox.innerHTML = html;
+
     if (state.hintStep === q.hints.length) {
-      openYourTurnPanel(q);
+      renderAlignedMyTurnYourTurn(q);
+    } else {
+      const labels = ['Step 1 · Nudge', 'Step 2 · Method', 'Step 3 · Solution'];
+      let html = '';
+      for (let i = 0; i < state.hintStep; i++) {
+        html += `<div class="text-xs md:text-sm text-sky-100 leading-snug ${i > 0 ? 'mt-1.5 pt-1.5 border-t border-sky-800/70' : ''}">
+          <span class="font-extrabold text-amber-300 uppercase text-[10px] tracking-wider mr-1.5">${labels[i]}:</span>
+          <span>${q.hints[i]}</span>
+        </div>`;
+      }
+      hintBox.innerHTML = html;
     }
     updateHUD();
   }
@@ -1220,26 +1273,12 @@
       state.yourTurnEnabled = e.target.checked;
       if (!state.yourTurnEnabled) {
         state.yourTurnRequired = false;
-        $('your-turn-panel').classList.add('hidden');
         const uCard = $('unified-card');
         if (uCard) {
-          uCard.classList.remove('max-w-4xl');
+          uCard.classList.remove('max-w-3xl');
           uCard.classList.add('max-w-xl');
         }
       }
-    });
-
-    // Quick maths symbol insert buttons for "Your Turn" inputs
-    document.querySelectorAll('.yt-sym').forEach(btn => {
-      btn.addEventListener('click', () => {
-        playSound('click');
-        const inp = state.activeYtInput || $('yt-inp-0');
-        if (!inp) return;
-        const sym = btn.dataset.sym;
-        inp.value += sym;
-        inp.focus();
-        inp.dispatchEvent(new Event('input', { bubbles: true }));
-      });
     });
     $('btn-test-shot').addEventListener('click', () => {
       $('settings-modal').classList.add('hidden');

@@ -125,9 +125,7 @@
       <div id="level-pills" class="pointer-events-auto flex flex-wrap justify-center gap-1 mb-2 max-w-xl"></div>
 
       <!-- Single Unified Frame (Calm, Low Cognitive Load) -->
-      <div id="unified-card" class="panel border-2 border-teal-500/60 rounded-2xl shadow-2xl pointer-events-auto w-full max-w-xl flex flex-col lg:flex-row items-stretch overflow-hidden">
-        <!-- Left Half: Question, Answer & Hints -->
-        <div class="p-3.5 md:p-4 flex-1 min-w-0 flex flex-col justify-between">
+      <div id="unified-card" class="panel border-2 border-teal-500/60 rounded-2xl p-3.5 md:p-4 shadow-2xl pointer-events-auto w-full max-w-xl">
         <!-- Card Header -->
         <div class="flex items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
@@ -191,35 +189,6 @@
             <button id="btn-next" type="button" class="hidden px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black text-sm shadow-lg font-display tracking-wide">
               Next Question &rarr;
             </button>
-          </div>
-        </div>
-      </div>
-
-        <!-- Right Half: Integrated "Your Turn" Column (Same Unified Frame, Equal Height) -->
-        <div id="your-turn-panel" class="hidden bg-slate-950/60 border-t lg:border-t-0 lg:border-l border-slate-700/80 p-3.5 md:p-4 w-full lg:w-72 shrink-0 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="text-xs font-black uppercase tracking-wider text-amber-300">&#9997;&#65039; Your Turn</span>
-              <span id="yt-progress" class="px-2 py-0.5 rounded-full bg-slate-900 border border-amber-400/50 text-[10px] font-black text-amber-200">0 / 3</span>
-            </div>
-
-            <!-- Compact Maths Symbol Strip -->
-            <div class="flex items-center justify-between gap-1 mb-3">
-              <button type="button" data-sym="&radic;" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-teal-500/40 text-xs font-black text-teal-300">&radic;</button>
-              <button type="button" data-sym="&times;" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-white">&times;</button>
-              <button type="button" data-sym="&divide;" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-white">&divide;</button>
-              <button type="button" data-sym="&sup2;" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-yellow-300">&sup2;</button>
-              <button type="button" data-sym="+" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-white">+</button>
-              <button type="button" data-sym="-" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-white">&minus;</button>
-              <button type="button" data-sym="=" class="yt-sym flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-amber-300">=</button>
-            </div>
-
-            <!-- 3 Clean Step Inputs -->
-            <div id="yt-steps" class="space-y-2.5"></div>
-          </div>
-
-          <div id="yt-status" class="mt-3 pt-2.5 border-t border-slate-800 text-[11px] font-bold text-slate-300 text-center">
-            Type each step to unlock Check Answer
           </div>
         </div>
       </div>
