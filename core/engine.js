@@ -86,10 +86,7 @@
     totalGoals: 0,
     totalShots: 0,
     hintsEnabled: true,
-    yourTurnEnabled: true,
-    yourTurnRequired: false,
-    yourTurnDone: false,
-    activeYtInput: null,
+    hintCooldown: 0,
     muted: false,
     inShootout: false,
 
@@ -159,10 +156,18 @@
         hintBtn.classList.add('hidden');
       } else {
         hintBtn.classList.remove('hidden');
-        if (state.hintStep === 0) hintBtn.innerHTML = '&#128161; Hint (1/3)';
-        else if (state.hintStep === 1) hintBtn.innerHTML = '&#128161; Next Hint (2/3)';
-        else if (state.hintStep === 2) hintBtn.innerHTML = '&#128214; Full Solution (3/3)';
-        else hintBtn.innerHTML = '&#128214; Solution Shown';
+        if (state.hintCooldown > 0) {
+          hintBtn.disabled = true;
+          hintBtn.classList.add('opacity-60');
+          hintBtn.innerHTML = `&#9203; Read step (${state.hintCooldown}s)...`;
+        } else {
+          hintBtn.disabled = false;
+          hintBtn.classList.remove('opacity-60');
+          if (state.hintStep === 0) hintBtn.innerHTML = '&#128161; Hint (1/3)';
+          else if (state.hintStep === 1) hintBtn.innerHTML = '&#128161; Next Hint (2/3)';
+          else if (state.hintStep === 2) hintBtn.innerHTML = '&#128214; Full Solution (3/3)';
+          else hintBtn.innerHTML = '&#128214; Solution Shown';
+        }
       }
     }
   }
@@ -215,15 +220,9 @@
     hintBox.classList.add('hidden');
     hintBox.innerHTML = '';
 
-    // Reset "Your Turn" state on new question & collapse unified frame back to compact width
-    state.yourTurnRequired = false;
-    state.yourTurnDone = false;
-    state.activeYtInput = null;
-    const uCard = $('unified-card');
-    if (uCard) {
-      uCard.classList.remove('max-w-3xl');
-      uCard.classList.add('max-w-xl');
-    }
+    // Clear any running hint reading timer on new question
+    if (hintTimer) { clearInterval(hintTimer); hintTimer = null; }
+    state.hintCooldown = 0;
 
     const inputArea = $('q-input-area');
     const keypad = $('q-keypad');
@@ -327,10 +326,6 @@
 
   function handleMCQ(val, clickedBtn) {
     if (state.solvedCurrent || state.inShootout) return;
-    if (state.yourTurnRequired && !state.yourTurnDone) {
-      onAnswerWrong('First type each of the 3 steps in the "Your Turn" box on the right!', true);
-      return;
-    }
     const q = getQuestion();
     if (val === q.correctValue) {
       clickedBtn.classList.remove('bg-slate-800', 'border-slate-600');
@@ -345,10 +340,6 @@
 
   function checkCurrentAnswer() {
     if (state.solvedCurrent || state.inShootout) return;
-    if (state.yourTurnRequired && !state.yourTurnDone) {
-      onAnswerWrong('First type each of the 3 steps in the "Your Turn" box on the right!', true);
-      return;
-    }
     const q = getQuestion();
     let user = {};
     if (q.inputType === 'int') {
@@ -418,155 +409,27 @@
   }
 
   // =========================================================================
-  // "MY TURN / YOUR TURN" STEP-TYPING PANEL (Triggered on Hint 3/3)
+  // CALM PACED HINTS (3-second reading pause between steps, zero extra clutter)
   // =========================================================================
-  function stripHtml(html) {
-    const tmp = document.createElement('div');
-    tmp.innerHTML = html;
-    return (tmp.textContent || tmp.innerText || '').trim();
-  }
+  let hintTimer = null;
 
-  function isStepTypedEnough(userText) {
-    // Frustration-free check: accept any short calculation or maths term (2+ non-space chars, e.g. 25, √4, 5√3)
-    const compact = userText.replace(/\s+/g, '');
-    return compact.length >= 2;
-  }
-
-  function renderAlignedMyTurnYourTurn(q) {
-    const hintBox = $('q-hints');
-    const labels = ['Step 1 · Nudge', 'Step 2 · Method', 'Step 3 · Solution'];
-    const plainHints = q.hints.map(stripHtml);
-    const showYourTurn = state.yourTurnEnabled && !state.solvedCurrent && q.inputType !== 'mcq';
-
-    if (showYourTurn) {
-      state.yourTurnRequired = true;
-      state.yourTurnDone = false;
-      const uCard = $('unified-card');
-      if (uCard) {
-        uCard.classList.remove('max-w-xl');
-        uCard.classList.add('max-w-3xl');
+  function startHintCooldown() {
+    if (hintTimer) clearInterval(hintTimer);
+    state.hintCooldown = 3;
+    updateHUD();
+    hintTimer = setInterval(() => {
+      state.hintCooldown--;
+      if (state.hintCooldown <= 0) {
+        state.hintCooldown = 0;
+        clearInterval(hintTimer);
+        hintTimer = null;
       }
-    }
-
-    if (!showYourTurn) {
-      let html = '';
-      for (let i = 0; i < q.hints.length; i++) {
-        html += `<div class="text-xs md:text-sm text-sky-100 leading-snug ${i > 0 ? 'mt-1.5 pt-1.5 border-t border-sky-800/70' : ''}">
-          <span class="font-extrabold text-amber-300 uppercase text-[10px] tracking-wider mr-1.5">${labels[i]}:</span>
-          <span>${q.hints[i]}</span>
-        </div>`;
-      }
-      hintBox.innerHTML = html;
-      return;
-    }
-
-    // Aligned row-by-row My Turn (left) ↔ Your Turn (right) inside the single card!
-    hintBox.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-sky-800/80">
-        <span class="text-[11px] font-black uppercase tracking-wider text-sky-300">&#128161; My Turn (Worked Steps)</span>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">&#9997;&#65039; Your Turn</span>
-          <span id="yt-progress" class="px-2 py-0.5 rounded-full bg-slate-900 border border-amber-400/50 text-[10px] font-black text-amber-200">0 / ${q.hints.length}</span>
-          <div class="flex items-center gap-0.5 ml-1">
-            <button type="button" data-sym="&radic;" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-teal-500/50 text-[11px] font-black text-teal-300">&radic;</button>
-            <button type="button" data-sym="&times;" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-white">&times;</button>
-            <button type="button" data-sym="&divide;" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-white">&divide;</button>
-            <button type="button" data-sym="&sup2;" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-yellow-300">&sup2;</button>
-            <button type="button" data-sym="+" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-white">+</button>
-            <button type="button" data-sym="-" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-white">&minus;</button>
-            <button type="button" data-sym="=" class="yt-sym px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-black text-amber-300">=</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="space-y-2">
-        ${q.hints.map((h, i) => `
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 items-center ${i > 0 ? 'pt-2 border-t border-sky-800/50' : ''}">
-            <div class="text-xs md:text-sm text-sky-100 leading-snug">
-              <span class="font-extrabold text-amber-300 uppercase text-[10px] tracking-wider mr-1">${labels[i]}:</span>
-              <span>${h}</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <input id="yt-inp-${i}" data-idx="${i}" type="text" autocomplete="off"
-                placeholder="Type Step ${i + 1} maths (e.g. √25×√3)..."
-                class="yt-inp flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-900 border-2 border-slate-700 focus:border-amber-400 text-xs font-bold text-white focus:outline-none" />
-              <span id="yt-tick-${i}" class="w-5 text-center text-sm font-black text-slate-600 shrink-0">&bull;</span>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-
-      <div id="yt-status" class="mt-2 pt-2 border-t border-sky-800/60 text-[11px] font-bold text-amber-200 text-center">
-        Type each step across from the hint to unlock Check Answer
-      </div>
-    `;
-
-    const inputs = Array.from(hintBox.querySelectorAll('.yt-inp'));
-    state.activeYtInput = inputs[0] || null;
-
-    function evaluateAllSteps() {
-      let doneCount = 0;
-      inputs.forEach((inp, idx) => {
-        const ok = isStepTypedEnough(inp.value, plainHints[idx]);
-        const tick = $(`yt-tick-${idx}`);
-        if (ok) {
-          doneCount++;
-          tick.textContent = '✓';
-          tick.className = 'w-5 text-center text-sm font-black text-emerald-400 shrink-0';
-          inp.classList.remove('border-slate-700');
-          inp.classList.add('border-emerald-400');
-        } else {
-          tick.textContent = '•';
-          tick.className = 'w-5 text-center text-sm font-black text-slate-600 shrink-0';
-          inp.classList.remove('border-emerald-400');
-          inp.classList.add('border-slate-700');
-        }
-      });
-
-      $('yt-progress').textContent = `${doneCount} / ${inputs.length}`;
-      const wasDone = state.yourTurnDone;
-      state.yourTurnDone = doneCount === inputs.length;
-
-      const statusEl = $('yt-status');
-      if (state.yourTurnDone) {
-        statusEl.textContent = '✅ All 3 steps done! Now check your final answer!';
-        statusEl.className = 'mt-2 pt-2 border-t border-sky-800/60 text-[11px] font-black text-emerald-300 text-center';
-        if (!wasDone) playSound('correct');
-      } else {
-        const left = inputs.length - doneCount;
-        statusEl.textContent = `Complete ${left} more ${left === 1 ? 'step' : 'steps'} across from the hint to unlock Check Answer`;
-        statusEl.className = 'mt-2 pt-2 border-t border-sky-800/60 text-[11px] font-bold text-amber-200 text-center';
-      }
-    }
-
-    inputs.forEach((inp, idx) => {
-      inp.addEventListener('focus', () => { state.activeYtInput = inp; });
-      inp.addEventListener('input', evaluateAllSteps);
-      inp.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          if (idx + 1 < inputs.length) inputs[idx + 1].focus();
-        }
-      });
-    });
-
-    hintBox.querySelectorAll('.yt-sym').forEach(btn => {
-      btn.addEventListener('click', () => {
-        playSound('click');
-        const inp = state.activeYtInput || $('yt-inp-0');
-        if (!inp) return;
-        inp.value += btn.dataset.sym;
-        inp.focus();
-        inp.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-    });
-
-    evaluateAllSteps();
-    if (inputs[0]) inputs[0].focus();
+      updateHUD();
+    }, 1000);
   }
 
   function revealNextHint() {
-    if (!state.hintsEnabled) return;
+    if (!state.hintsEnabled || state.hintCooldown > 0) return;
     const q = getQuestion();
     if (!q.hints || state.hintStep >= q.hints.length) return;
     playSound('click');
@@ -574,20 +437,22 @@
     const hintBox = $('q-hints');
     hintBox.classList.remove('hidden');
 
-    if (state.hintStep === q.hints.length) {
-      renderAlignedMyTurnYourTurn(q);
-    } else {
-      const labels = ['Step 1 · Nudge', 'Step 2 · Method', 'Step 3 · Solution'];
-      let html = '';
-      for (let i = 0; i < state.hintStep; i++) {
-        html += `<div class="text-xs md:text-sm text-sky-100 leading-snug ${i > 0 ? 'mt-1.5 pt-1.5 border-t border-sky-800/70' : ''}">
-          <span class="font-extrabold text-amber-300 uppercase text-[10px] tracking-wider mr-1.5">${labels[i]}:</span>
-          <span>${q.hints[i]}</span>
-        </div>`;
-      }
-      hintBox.innerHTML = html;
+    const labels = ['Step 1 · Nudge', 'Step 2 · Method', 'Step 3 · Worked Solution'];
+    let html = '';
+    for (let i = 0; i < state.hintStep; i++) {
+      html += `<div class="text-xs md:text-sm text-sky-100 leading-snug ${i > 0 ? 'mt-1.5 pt-1.5 border-t border-sky-800/70' : ''}">
+        <span class="font-extrabold text-amber-300 uppercase text-[10px] tracking-wider mr-1.5">${labels[i]}:</span>
+        <span>${q.hints[i]}</span>
+      </div>`;
     }
-    updateHUD();
+    hintBox.innerHTML = html;
+
+    // Gentle 3-second reading pause before the next hint unlocks
+    if (state.hintStep < q.hints.length) {
+      startHintCooldown();
+    } else {
+      updateHUD();
+    }
   }
 
   // =========================================================================
@@ -1084,7 +949,6 @@
     $('set-shots-per-turn').value = state.shotsPerTurn;
     $('set-shots-per-turn-val').textContent = state.shotsPerTurn;
     $('set-hints').checked = state.hintsEnabled;
-    $('set-your-turn').checked = state.yourTurnEnabled;
     $('settings-modal').classList.remove('hidden');
   }
 
@@ -1253,17 +1117,6 @@
     $('set-hints').addEventListener('change', (e) => {
       state.hintsEnabled = e.target.checked;
       updateHUD();
-    });
-    $('set-your-turn').addEventListener('change', (e) => {
-      state.yourTurnEnabled = e.target.checked;
-      if (!state.yourTurnEnabled) {
-        state.yourTurnRequired = false;
-        const uCard = $('unified-card');
-        if (uCard) {
-          uCard.classList.remove('max-w-3xl');
-          uCard.classList.add('max-w-xl');
-        }
-      }
     });
     $('btn-test-shot').addEventListener('click', () => {
       $('settings-modal').classList.add('hidden');
