@@ -484,49 +484,90 @@
   }
 
   // =========================================================================
-  // INTERACTIVE "LEARN CONCEPT" VISUALISERS
+  // INTERACTIVE "LEARN CONCEPT" STAGED VISUALISERS (Low Cognitive Load)
   // =========================================================================
-  function openLearnModal() {
-    playSound('click');
-    const level = getLevel();
-    const { rt, frac } = getTopic().helpers;
-    $('learn-title').textContent = level.title;
-    const body = $('learn-body');
+  let learnStages = [];
+  let learnStageIdx = 0;
 
-    if (level.learnType === 'surd-explorer') {
-      body.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <p class="text-xs md:text-sm font-bold text-slate-200">Interactive Explorer — tap any root to test it:</p>
-          <div class="flex items-center gap-2 text-[11px] font-extrabold">
-            <span class="px-2 py-0.5 rounded bg-amber-900 border border-amber-400 text-amber-200">Amber = Surd</span>
-            <span class="px-2 py-0.5 rounded bg-emerald-700 border border-emerald-300 text-white">Green = Exact (Not a surd)</span>
-          </div>
-        </div>
-        <div id="explorer-grid" class="grid grid-cols-5 gap-1.5 mb-3">
-          ${Array.from({ length: 25 }, (_, i) => i + 1).map(n => {
-            const isSq = Number.isInteger(Math.sqrt(n));
-            return `<button type="button" data-n="${n}" class="exp-btn py-2 rounded-lg font-extrabold text-sm border bg-slate-800 border-slate-600 hover:border-teal-400 text-white">${rt(n)}</button>`;
-          }).join('')}
-        </div>
-        <div id="explorer-readout" class="p-3 rounded-xl bg-slate-900 border border-teal-500/60 text-sm text-center font-bold text-slate-200">
-          Tap a number above to see if it's an exact <span class="text-emerald-400">Square Number</span> or a <span class="text-amber-300">Surd</span>!
-        </div>
-        <div class="mt-3 p-3 rounded-xl bg-teal-950/60 border border-teal-500/40 text-xs md:text-sm text-teal-100">
-          <strong>Golden Rule:</strong> Squaring cancels a square root! (${rt('a')})² = <strong>a</strong>. For example, (${rt(7)})² = 7.
-        </div>`;
-      body.querySelectorAll('.exp-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          playSound('click');
-          const n = parseInt(btn.dataset.n, 10);
-          const r = Math.sqrt(n);
-          const isSq = Number.isInteger(r);
-          btn.className = `exp-btn py-2 rounded-lg font-extrabold text-sm border ${isSq ? 'bg-emerald-700 border-emerald-300 text-white' : 'bg-amber-900 border-amber-400 text-amber-100'}`;
-          $('explorer-readout').innerHTML = isSq
-            ? `<span class="text-emerald-400 text-base">${rt(n)} = ${r} (EXACT!)</span> — NOT a surd, because ${r} × ${r} = ${n}.`
-            : `<span class="text-amber-300 text-base">${rt(n)} &approx; ${r.toFixed(4)}...</span> — <strong>SURD!</strong> (${n} is not a square number.)`;
-        });
-      });
-    } else if (level.learnType === 'factor-splitter') {
+  function buildLearnStages(learnType) {
+    const { rt, frac } = getTopic().helpers;
+
+    if (learnType === 'surd-explorer') {
+      return [
+        {
+          title: 'Stage 1 · Exact Roots (NOT Surds)',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-emerald-500/60 space-y-2.5 text-center">
+              <div class="text-sm font-black text-emerald-300">Square numbers give clean, exact whole numbers!</div>
+              <div class="flex flex-wrap justify-center gap-2 text-base font-black text-white">
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-950 border border-emerald-400/70">${rt(4)} = 2</span>
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-950 border border-emerald-400/70">${rt(9)} = 3</span>
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-950 border border-emerald-400/70">${rt(16)} = 4</span>
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-950 border border-emerald-400/70">${rt(25)} = 5</span>
+              </div>
+              <p class="text-xs text-slate-300">Because they come out exact, these are <strong>NOT</strong> surds.</p>
+            </div>`
+        },
+        {
+          title: 'Stage 2 · Irrational Roots (SURDS!)',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-amber-500/60 space-y-2.5 text-center">
+              <div class="text-sm font-black text-amber-300">Non-square numbers have never-ending decimals!</div>
+              <div class="flex flex-wrap justify-center gap-2 text-sm font-black text-amber-100">
+                <span class="px-3 py-1.5 rounded-xl bg-amber-950 border border-amber-400/70">${rt(2)} &approx; 1.41421...</span>
+                <span class="px-3 py-1.5 rounded-xl bg-amber-950 border border-amber-400/70">${rt(7)} &approx; 2.64575...</span>
+              </div>
+              <p class="text-xs text-slate-300">Instead of rounding, we leave the ${rt(' ')} sign on so our answer stays <strong>100% exact</strong>.</p>
+            </div>`
+        },
+        {
+          title: 'Stage 3 · The Golden Rule',
+          html: `
+            <div class="p-4 rounded-2xl bg-teal-950/70 border-2 border-teal-400/70 text-center space-y-2.5">
+              <div class="text-xs font-black uppercase tracking-wider text-teal-300">Squaring cancels a square root!</div>
+              <div class="text-2xl font-black text-yellow-300">(${rt('a')})² = a</div>
+              <div class="text-xs md:text-sm text-teal-100">
+                For example: <strong>(${rt(3)})² = 3</strong> &nbsp;and&nbsp; <strong>(${rt(11)})² = 11</strong>.
+              </div>
+            </div>`
+        },
+        {
+          title: 'Stage 4 · Try It Yourself!',
+          html: `
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p class="text-xs font-bold text-slate-200">Tap any root below to test it:</p>
+              <div class="flex items-center gap-1.5 text-[10px] font-extrabold">
+                <span class="px-2 py-0.5 rounded bg-amber-900 border border-amber-400 text-amber-200">Amber = Surd</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-700 border border-emerald-300 text-white">Green = Exact</span>
+              </div>
+            </div>
+            <div id="explorer-grid" class="grid grid-cols-5 gap-1.5 mb-2.5">
+              ${Array.from({ length: 25 }, (_, i) => i + 1).map(n =>
+                `<button type="button" data-n="${n}" class="exp-btn py-1.5 rounded-lg font-extrabold text-xs md:text-sm border bg-slate-800 border-slate-600 hover:border-teal-400 text-white">${rt(n)}</button>`
+              ).join('')}
+            </div>
+            <div id="explorer-readout" class="p-2.5 rounded-xl bg-slate-900 border border-teal-500/60 text-xs md:text-sm text-center font-bold text-slate-200">
+              Tap a number above to check if it's a <span class="text-amber-300">Surd</span> or <span class="text-emerald-400">Exact</span>!
+            </div>`,
+          onMount(body) {
+            body.querySelectorAll('.exp-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                playSound('click');
+                const n = parseInt(btn.dataset.n, 10);
+                const r = Math.sqrt(n);
+                const isSq = Number.isInteger(r);
+                btn.className = `exp-btn py-1.5 rounded-lg font-extrabold text-xs md:text-sm border ${isSq ? 'bg-emerald-700 border-emerald-300 text-white' : 'bg-amber-900 border-amber-400 text-amber-100'}`;
+                $('explorer-readout').innerHTML = isSq
+                  ? `<span class="text-emerald-400">${rt(n)} = ${r} (EXACT!)</span> — NOT a surd (${r} × ${r} = ${n}).`
+                  : `<span class="text-amber-300">${rt(n)} &approx; ${r.toFixed(4)}...</span> — <strong>SURD!</strong>`;
+              });
+            });
+          }
+        }
+      ];
+    }
+
+    if (learnType === 'factor-splitter') {
       const examples = [
         { n: 8, sq: 4, rem: 2, out: 2 },
         { n: 12, sq: 4, rem: 3, out: 2 },
@@ -537,112 +578,243 @@
         { n: 75, sq: 25, rem: 3, out: 5 },
         { n: 200, sq: 100, rem: 2, out: 10 }
       ];
-      body.innerHTML = `
-        <p class="text-sm text-slate-200 mb-2">To simplify a surd, find the <strong class="text-yellow-300">LARGEST square number</strong> that divides into it:</p>
-        <div class="flex flex-wrap gap-1.5 mb-3 justify-center">
-          ${[4, 9, 16, 25, 36, 49, 64, 81, 100].map(sq => `<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/60 text-emerald-300 text-xs font-black">${sq}</span>`).join('')}
-        </div>
-        <div class="flex flex-wrap gap-1.5 justify-center mb-3">
-          ${examples.map((ex, i) => `<button type="button" data-i="${i}" class="split-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 hover:border-teal-400 font-extrabold text-sm text-white">${rt(ex.n)}</button>`).join('')}
-        </div>
-        <div id="split-stage" class="p-4 rounded-xl bg-slate-900 border-2 border-teal-500/60 text-center space-y-2">
-          <div class="text-lg md:text-xl font-black text-white">${rt(75)} = ${rt(25)} &times; ${rt(3)} = <span class="text-yellow-300">5${rt(3)}</span></div>
-          <div class="text-xs text-slate-300">25 is the largest square factor of 75, and ${rt(25)} = 5!</div>
-        </div>`;
-      body.querySelectorAll('.split-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          playSound('click');
-          const ex = examples[parseInt(btn.dataset.i, 10)];
-          $('split-stage').innerHTML = `
-            <div class="text-lg md:text-xl font-black text-white">${rt(ex.n)} = <span class="text-emerald-400">${rt(ex.sq)}</span> &times; ${rt(ex.rem)} = <span class="text-yellow-300">${ex.out}${rt(ex.rem)}</span></div>
-            <div class="text-xs text-slate-300">${ex.sq} is the largest square factor of ${ex.n} (${ex.sq} × ${ex.rem} = ${ex.n}), and ${rt(ex.sq)} = ${ex.out}!</div>`;
-        });
-      });
-    } else if (level.learnType === 'mult-div-rules') {
-      body.innerHTML = `
-        <div class="space-y-3 text-sm text-slate-200">
-          <div class="p-3 rounded-xl bg-slate-900 border border-teal-500/50">
-            <div class="font-black text-teal-300 mb-1">1. Multiplying Surds</div>
-            <div class="text-base font-bold">${rt('a')} &times; ${rt('b')} = ${rt('a &times; b')}</div>
-            <div class="text-xs text-slate-300 mt-1">Example: 2${rt(3)} &times; 3${rt(5)} = (2&times;3)${rt('3&times;5')} = <strong class="text-yellow-300">6${rt(15)}</strong> (outside &times; outside, inside &times; inside!).</div>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-900 border border-cyan-500/50">
-            <div class="font-black text-cyan-300 mb-1">2. Dividing Surds</div>
-            <div class="text-base font-bold">${rt('a')} &divide; ${rt('b')} = ${rt('a &divide; b')}</div>
-            <div class="text-xs text-slate-300 mt-1">Example: 10${rt(8)} &divide; 2${rt(2)} = (10&divide;2)${rt('8&divide;2')} = 5${rt(4)} = 5 &times; 2 = <strong class="text-yellow-300">10</strong>.</div>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-900 border border-amber-500/50">
-            <div class="font-black text-amber-300 mb-1">3. Always Simplify at the End!</div>
-            <div class="text-xs text-slate-300">${rt(5)} &times; ${rt(10)} = ${rt(50)} = ${rt(25)} &times; ${rt(2)} = <strong class="text-yellow-300">5${rt(2)}</strong>.</div>
-          </div>
-        </div>`;
-    } else if (level.learnType === 'misconception-buster') {
-      body.innerHTML = `
-        <div class="space-y-3 text-sm text-slate-200">
-          <div class="p-3.5 rounded-xl bg-rose-950/70 border-2 border-rose-500/70">
-            <div class="font-black text-rose-300 mb-1">&#10060; Biggest GCSE Trap: ${rt(2)} + ${rt(8)} &ne; ${rt(10)}!</div>
-            <div class="text-xs text-rose-100">Check with decimals: ${rt(2)} &approx; 1.41 and ${rt(8)} &approx; 2.83 &rarr; sum is <strong>4.24</strong>.<br>But ${rt(10)} &approx; <strong>3.16</strong> — completely different!</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-emerald-950/70 border-2 border-emerald-500/70">
-            <div class="font-black text-emerald-300 mb-1">&#9989; How to Add/Subtract Surds Properly</div>
-            <div class="text-xs md:text-sm text-emerald-100 space-y-1">
-              <div><strong>Step 1:</strong> Simplify each surd first &rarr; ${rt(8)} = 2${rt(2)}.</div>
-              <div><strong>Step 2:</strong> Collect <em>like surds</em> just like algebra (1x + 2x = 3x):</div>
-              <div class="text-base font-black text-yellow-300 pt-1">1${rt(2)} + 2${rt(2)} = 3${rt(2)}</div>
+      return [
+        {
+          title: 'Stage 1 · Keep Your Square Numbers Handy',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-emerald-500/60 text-center space-y-2.5">
+              <p class="text-xs md:text-sm text-slate-200">To simplify a surd, always hunt for the <strong class="text-yellow-300">LARGEST square number</strong> that divides into it:</p>
+              <div class="flex flex-wrap gap-1.5 justify-center">
+                ${[4, 9, 16, 25, 36, 49, 64, 81, 100].map(sq => `<span class="px-2.5 py-1 rounded-lg bg-emerald-950 border border-emerald-500/60 text-emerald-300 text-sm font-black">${sq}</span>`).join('')}
+              </div>
+            </div>`
+        },
+        {
+          title: 'Stage 2 · The 2-Step Split',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-teal-500/60 text-center space-y-2.5">
+              <div class="text-xs font-bold text-slate-300">Example: Simplify <strong>${rt(75)}</strong></div>
+              <div class="text-lg md:text-xl font-black text-white">
+                ${rt(75)} = <span class="text-emerald-400">${rt(25)}</span> &times; ${rt(3)} = <span class="text-yellow-300">5${rt(3)}</span>
+              </div>
+              <p class="text-xs text-slate-300">1) Split using the biggest square factor (25 &times; 3). &nbsp;2) Take ${rt(25)} = 5 outside!</p>
+            </div>`
+        },
+        {
+          title: 'Stage 3 · Interactive Factor Splitter',
+          html: `
+            <p class="text-xs text-slate-300 text-center mb-2">Tap any surd below to watch it split:</p>
+            <div class="flex flex-wrap gap-1.5 justify-center mb-3">
+              ${examples.map((ex, i) => `<button type="button" data-i="${i}" class="split-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 hover:border-teal-400 font-extrabold text-sm text-white">${rt(ex.n)}</button>`).join('')}
             </div>
-          </div>
-        </div>`;
-    } else if (level.learnType === 'grid-method') {
-      body.innerHTML = `
-        <div class="space-y-3 text-sm text-slate-200">
-          <p>Use a <strong>2&times;2 Grid</strong> so you never miss the middle terms! Example: <strong>(3 + ${rt(8)})(4 + ${rt(2)})</strong></p>
-          <div class="grid grid-cols-3 gap-1.5 text-center font-bold max-w-xs mx-auto">
-            <div class="p-2 rounded bg-slate-800 text-teal-300">&times;</div>
-            <div class="p-2 rounded bg-slate-800 text-yellow-300">4</div>
-            <div class="p-2 rounded bg-slate-800 text-yellow-300">+${rt(2)}</div>
-            <div class="p-2 rounded bg-slate-800 text-yellow-300">3</div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-700">12</div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-700">3${rt(2)}</div>
-            <div class="p-2 rounded bg-slate-800 text-yellow-300">+${rt(8)}</div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-700">4${rt(8)} = 8${rt(2)}</div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-700">${rt(16)} = 4</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500/60 text-center font-bold text-emerald-200">
-            Add the 4 boxes: (12 + 4) + (3${rt(2)} + 8${rt(2)}) = <span class="text-yellow-300">16 + 11${rt(2)}</span>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-900 border border-cyan-500/50 text-xs text-cyan-100">
-            <strong>Shortcut (Difference of Two Squares):</strong> (5 + ${rt(2)})(5 &minus; ${rt(2)}) = 5² &minus; (${rt(2)})² = 25 &minus; 2 = <strong>23</strong>!
-          </div>
-        </div>`;
-    } else if (level.learnType === 'rationalise-visual') {
-      body.innerHTML = `
-        <div class="space-y-3 text-sm text-slate-200">
-          <div class="p-3 rounded-xl bg-slate-900 border border-teal-500/50">
-            <div class="font-black text-teal-300 mb-1">Type 1: Single Surd on the Bottom</div>
-            <div class="text-xs md:text-sm">Multiply top and bottom by the surd (that's just multiplying by 1!):</div>
-            <div class="mt-1.5 text-center font-bold text-base">${frac('15', rt(5))} &times; ${frac(rt(5), rt(5))} = ${frac(`15${rt(5)}`, '5')} = <span class="text-yellow-300">3${rt(5)}</span></div>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-900 border border-amber-500/50">
-            <div class="font-black text-amber-300 mb-1">Type 2 (Grade 8–9 / Level 2): Conjugate Pair</div>
-            <div class="text-xs md:text-sm">Flip the sign in the denominator so the middle surds cancel out!</div>
-            <div class="mt-1.5 text-center font-bold text-sm">${frac('6', `2 &minus; ${rt(3)}`)} &times; ${frac(`2 + ${rt(3)}`, `2 + ${rt(3)}`)} = ${frac(`6(2 + ${rt(3)})`, '4 &minus; 3')} = <span class="text-yellow-300">12 + 6${rt(3)}</span></div>
-          </div>
-        </div>`;
-    } else {
-      body.innerHTML = `
-        <div class="space-y-2.5 text-sm text-slate-200">
-          <div class="p-3 rounded-xl bg-slate-900 border border-teal-500/50">
-            <strong class="text-teal-300">1. Geometry with Surds:</strong> Perimeter adds all 4 sides (collect like surds); Area multiplies length &times; width (${rt(2)} &times; ${rt(2)} = 2).
-          </div>
-          <div class="p-3 rounded-xl bg-slate-900 border border-cyan-500/50">
-            <strong class="text-cyan-300">2. Mixed Fractions:</strong> Split ${frac(`10 &minus; ${rt(32)}`, rt(2))} into two separate fractions before simplifying!
-          </div>
-          <div class="p-3 rounded-xl bg-slate-900 border border-amber-500/50">
-            <strong class="text-amber-300">3. Finding Unknowns (a, b, c, d):</strong> Simplify the left side completely, then match the whole-number part and the surd part separately.
-          </div>
-        </div>`;
+            <div id="split-stage" class="p-3.5 rounded-xl bg-slate-900 border-2 border-teal-500/60 text-center space-y-1.5">
+              <div class="text-lg font-black text-white">${rt(75)} = <span class="text-emerald-400">${rt(25)}</span> &times; ${rt(3)} = <span class="text-yellow-300">5${rt(3)}</span></div>
+              <div class="text-xs text-slate-300">25 is the largest square factor of 75, and ${rt(25)} = 5!</div>
+            </div>`,
+          onMount(body) {
+            body.querySelectorAll('.split-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                playSound('click');
+                const ex = examples[parseInt(btn.dataset.i, 10)];
+                $('split-stage').innerHTML = `
+                  <div class="text-lg font-black text-white">${rt(ex.n)} = <span class="text-emerald-400">${rt(ex.sq)}</span> &times; ${rt(ex.rem)} = <span class="text-yellow-300">${ex.out}${rt(ex.rem)}</span></div>
+                  <div class="text-xs text-slate-300">${ex.sq} is the largest square factor of ${ex.n} (${ex.sq} × ${ex.rem} = ${ex.n}), and ${rt(ex.sq)} = ${ex.out}!</div>`;
+              });
+            });
+          }
+        }
+      ];
     }
 
+    if (learnType === 'mult-div-rules') {
+      return [
+        {
+          title: 'Stage 1 · Multiplying Surds',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-teal-500/60 text-center space-y-2">
+              <div class="text-lg font-black text-teal-300">${rt('a')} &times; ${rt('b')} = ${rt('a &times; b')}</div>
+              <p class="text-xs md:text-sm text-slate-200">Multiply <strong>outside &times; outside</strong> and <strong>inside &times; inside</strong>:</p>
+              <div class="text-base font-black text-white">2${rt(3)} &times; 3${rt(5)} = (2&times;3)${rt('3&times;5')} = <span class="text-yellow-300">6${rt(15)}</span></div>
+            </div>`
+        },
+        {
+          title: 'Stage 2 · Dividing Surds',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-cyan-500/60 text-center space-y-2">
+              <div class="text-lg font-black text-cyan-300">${rt('a')} &divide; ${rt('b')} = ${rt('a &divide; b')}</div>
+              <p class="text-xs md:text-sm text-slate-200">Divide <strong>outside &divide; outside</strong> and <strong>inside &divide; inside</strong>:</p>
+              <div class="text-base font-black text-white">10${rt(8)} &divide; 2${rt(2)} = 5${rt(4)} = 5 &times; 2 = <span class="text-yellow-300">10</span></div>
+            </div>`
+        },
+        {
+          title: 'Stage 3 · Always Simplify at the End!',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-amber-500/60 text-center space-y-2">
+              <p class="text-xs md:text-sm text-slate-200">After multiplying, check if a square factor is hiding inside:</p>
+              <div class="text-base font-black text-white">${rt(5)} &times; ${rt(10)} = ${rt(50)} = ${rt(25)} &times; ${rt(2)} = <span class="text-yellow-300">5${rt(2)}</span></div>
+            </div>`
+        }
+      ];
+    }
+
+    if (learnType === 'misconception-buster') {
+      return [
+        {
+          title: 'Stage 1 · Watch Out for the #1 GCSE Trap!',
+          html: `
+            <div class="p-4 rounded-2xl bg-rose-950/75 border-2 border-rose-500/70 text-center space-y-2">
+              <div class="text-base font-black text-rose-300">&#10060; ${rt(2)} + ${rt(8)} &ne; ${rt(10)}!</div>
+              <p class="text-xs md:text-sm text-rose-100">NEVER add numbers inside square roots!<br>Check with decimals: ${rt(2)} &approx; 1.41 and ${rt(8)} &approx; 2.83 &rarr; sum is <strong>4.24</strong>, but ${rt(10)} &approx; <strong>3.16</strong>!</p>
+            </div>`
+        },
+        {
+          title: 'Stage 2 · Simplify First to Make Like Surds',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-teal-500/60 text-center space-y-2">
+              <p class="text-xs md:text-sm text-slate-200">Rewrite ${rt(8)} so it matches ${rt(2)}:</p>
+              <div class="text-lg font-black text-white">${rt(8)} = ${rt(4)} &times; ${rt(2)} = <span class="text-yellow-300">2${rt(2)}</span></div>
+            </div>`
+        },
+        {
+          title: 'Stage 3 · Collect Like Surds (Just Like Algebra!)',
+          html: `
+            <div class="p-4 rounded-2xl bg-emerald-950/75 border-2 border-emerald-500/70 text-center space-y-2">
+              <p class="text-xs md:text-sm text-emerald-100">Think of ${rt(2)} like <strong>x</strong>: &nbsp; 1x + 2x = 3x</p>
+              <div class="text-xl font-black text-yellow-300">1${rt(2)} + 2${rt(2)} = 3${rt(2)}</div>
+            </div>`
+        }
+      ];
+    }
+
+    if (learnType === 'grid-method') {
+      return [
+        {
+          title: 'Stage 1 · Expanding Single Brackets',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-teal-500/60 text-center space-y-2">
+              <p class="text-xs md:text-sm text-slate-200">Multiply the outside term by <strong>every</strong> term inside:</p>
+              <div class="text-base font-black text-white">${rt(3)}(${rt(27)} &minus; ${rt(3)}) = ${rt(81)} &minus; 3 = 9 &minus; 3 = <span class="text-yellow-300">6</span></div>
+            </div>`
+        },
+        {
+          title: 'Stage 2 · Double Brackets (2&times;2 Grid)',
+          html: `
+            <div class="space-y-2.5 text-center">
+              <p class="text-xs text-slate-200">Use a <strong>2&times;2 Grid</strong> for <strong>(3 + ${rt(8)})(4 + ${rt(2)})</strong>:</p>
+              <div class="grid grid-cols-3 gap-1.5 font-bold max-w-xs mx-auto text-xs md:text-sm">
+                <div class="p-2 rounded bg-slate-800 text-teal-300">&times;</div>
+                <div class="p-2 rounded bg-slate-800 text-yellow-300">4</div>
+                <div class="p-2 rounded bg-slate-800 text-yellow-300">+${rt(2)}</div>
+                <div class="p-2 rounded bg-slate-800 text-yellow-300">3</div>
+                <div class="p-2 rounded bg-slate-900 border border-slate-700">12</div>
+                <div class="p-2 rounded bg-slate-900 border border-slate-700">3${rt(2)}</div>
+                <div class="p-2 rounded bg-slate-800 text-yellow-300">+${rt(8)}</div>
+                <div class="p-2 rounded bg-slate-900 border border-slate-700">4${rt(8)} = 8${rt(2)}</div>
+                <div class="p-2 rounded bg-slate-900 border border-slate-700">${rt(16)} = 4</div>
+              </div>
+              <div class="text-xs font-black text-emerald-300">Add all 4 boxes: (12 + 4) + (3${rt(2)} + 8${rt(2)}) = <span class="text-yellow-300">16 + 11${rt(2)}</span></div>
+            </div>`
+        },
+        {
+          title: 'Stage 3 · Difference of Two Squares Shortcut',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-cyan-500/60 text-center space-y-2">
+              <p class="text-xs md:text-sm text-cyan-100">When the brackets match except for <strong>+</strong> and <strong>&minus;</strong>, the middle surds cancel completely!</p>
+              <div class="text-base font-black text-white">(5 + ${rt(2)})(5 &minus; ${rt(2)}) = 25 &minus; 2 = <span class="text-yellow-300">23</span></div>
+            </div>`
+        }
+      ];
+    }
+
+    if (learnType === 'rationalise-visual') {
+      return [
+        {
+          title: 'Stage 1 · Single Surd on the Bottom',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-teal-500/60 text-center space-y-2">
+              <p class="text-xs md:text-sm text-slate-200">Multiply top and bottom by the surd (which equals 1, so the value doesn't change!):</p>
+              <div class="text-base font-black text-white">${frac('15', rt(5))} &times; ${frac(rt(5), rt(5))} = ${frac(`15${rt(5)}`, '5')} = <span class="text-yellow-300">3${rt(5)}</span></div>
+            </div>`
+        },
+        {
+          title: 'Stage 2 · Two-Term Denominator (Conjugate Pair)',
+          html: `
+            <div class="p-4 rounded-2xl bg-slate-900 border border-amber-500/60 text-center space-y-2">
+              <p class="text-xs md:text-sm text-slate-200">Flip the sign on the bottom (<strong>2 &minus; ${rt(3)}</strong> &rarr; <strong>2 + ${rt(3)}</strong>) so the bottom becomes a whole number:</p>
+              <div class="text-sm font-black text-white">${frac('6', `2 &minus; ${rt(3)}`)} &times; ${frac(`2 + ${rt(3)}`, `2 + ${rt(3)}`)} = ${frac(`6(2 + ${rt(3)})`, '4 &minus; 3')} = <span class="text-yellow-300">12 + 6${rt(3)}</span></div>
+            </div>`
+        }
+      ];
+    }
+
+    return [
+      {
+        title: 'Stage 1 · Geometry with Surds',
+        html: `
+          <div class="p-4 rounded-2xl bg-slate-900 border border-teal-500/60 space-y-2 text-center">
+            <div class="text-sm font-black text-teal-300">Perimeter vs Area</div>
+            <p class="text-xs md:text-sm text-slate-200"><strong>Perimeter</strong> = add all 4 sides (collect like surds).<br><strong>Area</strong> = length &times; width (remember ${rt(2)} &times; ${rt(2)} = 2!).</p>
+          </div>`
+      },
+      {
+        title: 'Stage 2 · Splitting Mixed Fractions',
+        html: `
+          <div class="p-4 rounded-2xl bg-slate-900 border border-cyan-500/60 space-y-2 text-center">
+            <div class="text-sm font-black text-cyan-300">Divide Each Term Separately</div>
+            <p class="text-xs md:text-sm text-slate-200">Split ${frac(`10 &minus; ${rt(32)}`, rt(2))} into ${frac('10', rt(2))} &minus; ${frac(rt(32), rt(2))}, then simplify each piece!</p>
+          </div>`
+      },
+      {
+        title: 'Stage 3 · Matching Unknowns (a, b, c, d)',
+        html: `
+          <div class="p-4 rounded-2xl bg-slate-900 border border-amber-500/60 space-y-2 text-center">
+            <div class="text-sm font-black text-amber-300">Compare Whole &amp; Surd Parts Separately</div>
+            <p class="text-xs md:text-sm text-slate-200">Simplify the left side completely, then match the whole-number part to <strong>a</strong> and the surd coefficient to <strong>b</strong>.</p>
+          </div>`
+      }
+    ];
+  }
+
+  function renderLearnStage() {
+    const stage = learnStages[learnStageIdx];
+    const body = $('learn-body');
+    body.innerHTML = `
+      <div class="text-xs font-black uppercase tracking-wider text-teal-300 mb-2">${stage.title}</div>
+      ${stage.html}
+    `;
+    if (stage.onMount) stage.onMount(body);
+
+    // Update footer controls
+    const prevBtn = $('btn-learn-prev');
+    const nextBtn = $('btn-learn-next');
+    prevBtn.disabled = learnStageIdx === 0;
+
+    const isLast = learnStageIdx === learnStages.length - 1;
+    nextBtn.innerHTML = isLast ? 'Start Practising! &#10004;' : 'Next &rarr;';
+    nextBtn.className = isLast
+      ? 'px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 font-black text-xs font-display shadow-lg'
+      : 'px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs font-display shadow-lg';
+
+    $('learn-step-label').textContent = `Step ${learnStageIdx + 1} of ${learnStages.length}`;
+    $('learn-dots').innerHTML = learnStages.map((_, i) =>
+      `<button type="button" data-step="${i}" class="learn-dot w-2.5 h-2.5 rounded-full transition-colors ${i === learnStageIdx ? 'bg-teal-400 scale-125' : 'bg-slate-700 hover:bg-slate-500'}"></button>`
+    ).join('');
+    $('learn-dots').querySelectorAll('.learn-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        playSound('click');
+        learnStageIdx = parseInt(dot.dataset.step, 10);
+        renderLearnStage();
+      });
+    });
+  }
+
+  function openLearnModal() {
+    playSound('click');
+    const level = getLevel();
+    $('learn-title').textContent = level.title;
+    learnStages = buildLearnStages(level.learnType);
+    learnStageIdx = 0;
+    renderLearnStage();
     $('learn-modal').classList.remove('hidden');
   }
 
@@ -858,6 +1030,22 @@
     $('btn-hint').addEventListener('click', revealNextHint);
     $('btn-learn').addEventListener('click', openLearnModal);
     $('btn-close-learn').addEventListener('click', () => $('learn-modal').classList.add('hidden'));
+    $('btn-learn-prev').addEventListener('click', () => {
+      if (learnStageIdx > 0) {
+        playSound('click');
+        learnStageIdx--;
+        renderLearnStage();
+      }
+    });
+    $('btn-learn-next').addEventListener('click', () => {
+      playSound('click');
+      if (learnStageIdx < learnStages.length - 1) {
+        learnStageIdx++;
+        renderLearnStage();
+      } else {
+        $('learn-modal').classList.add('hidden');
+      }
+    });
     $('btn-shoot-now').addEventListener('pointerdown', (e) => { e.preventDefault(); handleShootTap(); });
     $('btn-shoot-now').addEventListener('click', handleShootTap);
 
