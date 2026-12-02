@@ -425,6 +425,7 @@
     updateHUD();
 
     $('question-dock').classList.add('hidden');
+    $('court-ref-cards').classList.add('hidden');
     $('shootout-dock').classList.remove('hidden');
 
     const shots = isTestShot ? 1 : state.shotsPerTurn;
@@ -432,6 +433,7 @@
       state.inShootout = false;
       $('shootout-dock').classList.add('hidden');
       $('question-dock').classList.remove('hidden');
+      $('court-ref-cards').classList.remove('hidden');
       if (summary.goals > 0) {
         showBanner(`AWESOME! ${summary.goals} / ${summary.total} GOALS SCORED!`, 'bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500');
       } else {
@@ -493,7 +495,13 @@
 
     if (level.learnType === 'surd-explorer') {
       body.innerHTML = `
-        <p class="text-sm text-slate-200 mb-3">A <strong class="text-teal-300">surd</strong> is a square root that cannot be simplified to an exact whole number (it's an irrational decimal that goes on forever). <strong>Tap any root below to test it!</strong></p>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <p class="text-xs md:text-sm font-bold text-slate-200">Interactive Explorer — tap any root to test it:</p>
+          <div class="flex items-center gap-2 text-[11px] font-extrabold">
+            <span class="px-2 py-0.5 rounded bg-amber-900 border border-amber-400 text-amber-200">Amber = Surd</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-700 border border-emerald-300 text-white">Green = Exact (Not a surd)</span>
+          </div>
+        </div>
         <div id="explorer-grid" class="grid grid-cols-5 gap-1.5 mb-3">
           ${Array.from({ length: 25 }, (_, i) => i + 1).map(n => {
             const isSq = Number.isInteger(Math.sqrt(n));

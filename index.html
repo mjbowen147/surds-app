@@ -194,6 +194,44 @@
       </div>
     </div>
 
+    <!-- Bottom Court Quick-Reference Cards (Surd vs Not a Surd) -->
+    <div id="court-ref-cards" class="absolute bottom-3 inset-x-3 z-20 flex justify-between items-end gap-3 pointer-events-none">
+      <!-- Bottom Left: What IS a Surd -->
+      <div class="panel border-2 border-amber-400/80 rounded-2xl px-3.5 py-2.5 shadow-xl max-w-[260px] md:max-w-[300px] pointer-events-auto">
+        <div class="flex items-center gap-1.5 mb-0.5">
+          <span class="text-xs font-black uppercase tracking-wider text-amber-300">&#9989; SURD =</span>
+          <span class="text-[11px] font-bold text-slate-200">Irrational root</span>
+        </div>
+        <p class="text-[11px] md:text-xs text-slate-200 leading-snug">
+          A root that <strong>cannot</strong> be written as an exact whole number (never-ending decimal).
+        </p>
+        <div class="mt-1.5 flex flex-wrap gap-1 text-xs font-extrabold text-amber-200">
+          <span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/50">&radic;2</span>
+          <span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/50">&radic;3</span>
+          <span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/50">&radic;5</span>
+          <span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/50">&radic;7</span>
+          <span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/50">&radic;12</span>
+        </div>
+      </div>
+
+      <!-- Bottom Right: What is NOT a Surd -->
+      <div class="panel border-2 border-emerald-400/80 rounded-2xl px-3.5 py-2.5 shadow-xl max-w-[260px] md:max-w-[300px] pointer-events-auto">
+        <div class="flex items-center gap-1.5 mb-0.5">
+          <span class="text-xs font-black uppercase tracking-wider text-emerald-300">&#10060; NOT A SURD =</span>
+          <span class="text-[11px] font-bold text-slate-200">Exact root</span>
+        </div>
+        <p class="text-[11px] md:text-xs text-slate-200 leading-snug">
+          Root of a <strong>square number</strong> — simplifies to an exact whole number!
+        </p>
+        <div class="mt-1.5 flex flex-wrap gap-1 text-xs font-extrabold text-emerald-200">
+          <span class="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/50">&radic;4 = 2</span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/50">&radic;9 = 3</span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/50">&radic;16 = 4</span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/50">&radic;25 = 5</span>
+        </div>
+      </div>
+    </div>
+
     <!-- Shootout Dock (Shown during Netball Shooting Turn) -->
     <div id="shootout-dock" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-auto flex flex-col items-center gap-2">
       <div class="panel border-2 border-amber-400 rounded-2xl px-5 py-2.5 shadow-2xl flex items-center gap-4">
@@ -253,11 +291,30 @@
     <!-- LEARN CONCEPT MODAL -->
     <!-- ===================================================================== -->
     <div id="learn-modal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
-      <div class="panel border-2 border-teal-400 rounded-3xl max-w-lg w-full p-5 shadow-2xl max-h-[88vh] overflow-y-auto">
+      <div class="panel border-2 border-teal-400 rounded-3xl max-w-xl w-full p-5 shadow-2xl max-h-[88vh] overflow-y-auto">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h2 id="learn-title" class="text-lg font-black text-teal-300 font-display">Learn Concept</h2>
           <button id="btn-close-learn" type="button" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-extrabold text-slate-200">Got it! &times;</button>
         </div>
+
+        <!-- Always-visible Surd vs Not-a-Surd Definition Banner -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+          <div class="p-3 rounded-2xl bg-amber-950/75 border-2 border-amber-400/70">
+            <div class="text-xs font-black uppercase tracking-wider text-amber-300 mb-1">&#9989; What IS a Surd?</div>
+            <p class="text-xs text-amber-100 leading-snug">
+              A root that <strong>cannot</strong> be written as an exact whole number or fraction — its decimal goes on forever!
+            </p>
+            <div class="mt-1.5 text-xs font-black text-yellow-300">e.g. &radic;2, &radic;3, &radic;5, &radic;7, &radic;12</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-emerald-950/75 border-2 border-emerald-400/70">
+            <div class="text-xs font-black uppercase tracking-wider text-emerald-300 mb-1">&#10060; What is NOT a Surd?</div>
+            <p class="text-xs text-emerald-100 leading-snug">
+              The root of a <strong>square number</strong> — it simplifies cleanly to an exact whole number!
+            </p>
+            <div class="mt-1.5 text-xs font-black text-emerald-200">e.g. &radic;4 = 2, &radic;9 = 3, &radic;16 = 4, &radic;25 = 5</div>
+          </div>
+        </div>
+
         <div id="learn-body"></div>
       </div>
     </div>
