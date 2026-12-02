@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evergreen Maths · Surds &amp; Shoot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700;800&family=Lexend:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    input { user-select: text; -webkit-user-select: text; }
+    body, html {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #071022;
+      font-family: 'Lexend', sans-serif;
+      color: #fff;
+      touch-action: manipulation;
+    }
+    .font-display { font-family: 'Fredoka', sans-serif; }
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: block;
+    }
+    button { cursor: pointer; touch-action: manipulation; }
+    button:active { transform: scale(0.96); }
+    /* Strict Hyperbeam compatibility: no backdrop-filter anywhere */
+    .panel { background: rgba(15, 23, 42, 0.96); }
+    .modal-bg { background: rgba(6, 10, 22, 0.93); }
+
+    /* Crisp GCSE-style Maths formatting */
+    .math-surd {
+      display: inline-flex;
+      align-items: baseline;
+      white-space: nowrap;
+      font-weight: 800;
+    }
+    .math-surd .rad {
+      font-size: 1.12em;
+      line-height: 1;
+      color: #5eead4;
+      margin-right: 1px;
+    }
+    .math-surd .rad-bar {
+      border-top: 2px solid #5eead4;
+      padding: 0 3px 0 2px;
+      line-height: 1.15;
+    }
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.1;
+    }
+    .math-frac .frac-top {
+      border-bottom: 2px solid #cbd5e1;
+      padding: 0 5px 2px;
+    }
+    .math-frac .frac-bot {
+      padding: 2px 5px 0;
+    }
+    .math-sup {
+      font-size: 0.72em;
+      vertical-align: super;
+      color: #fde047;
+    }
+  </style>
+</head>
+<body>
+  <div class="relative w-screen h-screen overflow-hidden">
+    <!-- Live 2D World Canvas (Netball Court & Hoop) -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header class="absolute top-0 inset-x-0 z-30 p-2.5 md:p-3 flex justify-between items-center gap-2 pointer-events-none">
+      <!-- Left Metrics -->
+      <div class="flex items-center gap-1.5 md:gap-2 pointer-events-auto flex-wrap">
+        <div class="panel border-2 border-teal-500/60 px-3 py-1.5 rounded-2xl flex items-center gap-2 shadow-lg">
+          <span class="text-[11px] font-extrabold text-teal-400 tracking-wider uppercase">Shot</span>
+          <span id="hud-progress" class="font-black text-sm md:text-base text-yellow-300 font-display">0 / 3</span>
+        </div>
+        <div class="panel border-2 border-amber-500/50 px-3 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-lg">
+          <span class="text-sm">&#127952;</span>
+          <span class="text-[11px] font-bold text-amber-300 tracking-wider uppercase">Goals</span>
+          <span id="hud-goals" class="font-black text-sm md:text-base text-white font-display">0</span>
+        </div>
+        <div class="hidden sm:flex panel border-2 border-slate-700 px-3 py-1.5 rounded-2xl items-center gap-1.5 shadow-lg">
+          <span class="text-[11px] font-bold text-slate-400 tracking-wider uppercase">Solved</span>
+          <span id="hud-solved" class="font-extrabold text-sm md:text-base text-emerald-400 font-display">0</span>
+        </div>
+      </div>
+
+      <!-- Center Celebration Banner -->
+      <div id="banner" style="opacity:0" class="hidden md:block px-5 py-1.5 rounded-2xl bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-500 font-black text-sm md:text-base font-display shadow-xl border border-white/30 transition-opacity duration-200">
+        NICE!
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5 md:gap-2 pointer-events-auto">
+        <button id="btn-master" type="button" class="px-3 py-1.5 md:py-2 rounded-xl panel border-2 border-teal-500/60 hover:border-teal-300 font-extrabold text-xs text-teal-200 flex items-center gap-1.5 shadow-lg">
+          <span>&#127891;</span>
+          <span class="hidden sm:inline">Topics &amp; Worlds</span>
+          <span class="sm:hidden">Topics</span>
+        </button>
+        <button id="btn-settings" type="button" class="px-3 py-1.5 md:py-2 rounded-xl panel border-2 border-slate-700 hover:border-cyan-400 font-bold text-xs flex items-center gap-1.5 shadow-lg">
+          <span>&#9881;&#65039;</span> <span class="hidden sm:inline">Tutor</span>
+        </button>
+        <button id="btn-mute" type="button" class="px-2.5 py-1.5 md:py-2 rounded-xl panel border-2 border-slate-700 hover:border-cyan-400 text-sm font-bold shadow-lg" title="Toggle Sound">
+          &#128266;
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Question Dock (Positioned upper-center so court & netball hoop on right stay visible!) -->
+    <div id="question-dock" class="absolute top-14 md:top-16 left-1/2 -translate-x-1/2 z-30 w-full max-w-xl px-3 pointer-events-none flex flex-col items-center">
+      <!-- Level Selector Strip -->
+      <div id="level-pills" class="pointer-events-auto flex flex-wrap justify-center gap-1 mb-2 max-w-xl"></div>
+
+      <!-- Question Card -->
+      <div class="panel border-2 border-teal-500/60 rounded-2xl p-3.5 md:p-4 shadow-2xl pointer-events-auto w-full">
+        <!-- Card Header -->
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span id="hud-level-badge" class="px-2 py-0.5 rounded-lg bg-teal-950 border border-teal-500/60 text-teal-300 text-[11px] font-black">L1</span>
+            <span id="q-level-tag" class="text-[11px] font-bold text-slate-400 hidden sm:inline">Intro</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div id="shot-dots" class="flex items-center gap-1" title="Progress to next Netball shot"></div>
+            <span id="q-counter" class="text-[11px] font-bold text-slate-400 ml-1">Q1 / 7</span>
+          </div>
+        </div>
+
+        <!-- Question Prompt -->
+        <div class="text-center py-1.5">
+          <div id="q-prompt" class="text-xl md:text-2xl font-extrabold text-white leading-relaxed"></div>
+          <div id="q-diagram" class="hidden"></div>
+          <div id="q-subprompt" class="text-xs text-slate-300 mt-1"></div>
+        </div>
+
+        <!-- Dynamic Answer Input Area (Structured Slots or MCQ) -->
+        <div id="q-input-area" class="mt-3 flex justify-center"></div>
+
+        <!-- Feedback Banner -->
+        <div id="q-feedback" class="hidden"></div>
+
+        <!-- Tiered Hints Box -->
+        <div id="q-hints" class="hidden mt-2.5 p-2.5 rounded-xl bg-sky-950 border border-sky-500/60"></div>
+
+        <!-- Compact On-Screen Keypad (for Mouse / Touch / Hyperbeam) -->
+        <div id="q-keypad" class="mt-3 pt-2.5 border-t border-slate-800 flex flex-wrap justify-center gap-1.5">
+          <button type="button" data-key="1" class="kp-btn w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm">1</button>
+          <button type="button" data-key="2" class="kp-btn w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm">2</button>
+          <button type="button" data-key="3" class="kp-btn w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm">3</button>
+          <button type="button" data-key="4" class="kp-btn w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm">4</button>
+          <button type="button" data-key="5" class="kp-btn w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm">5</button>
+          <button type="button" data-key="6" class="kp-btn w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm">6</button>
+          <button type="button" data-key="7" class="kp-btn w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm">7</button>
+          <button type="button" data-key="8" class="kp-btn w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm">8</button>
+          <button type="button" data-key="9" class="kp-btn w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm">9</button>
+          <button type="button" data-key="0" class="kp-btn w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm">0</button>
+          <button type="button" data-key="-" class="kp-btn px-2.5 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-black text-sm text-amber-300" title="Toggle minus sign">&minus;</button>
+          <button type="button" data-key="next-slot" class="kp-btn px-2.5 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-teal-500/60 font-bold text-xs text-teal-300" title="Next box">Tab &rarr;</button>
+          <button type="button" data-key="back" class="kp-btn px-2.5 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-rose-500/50 font-black text-xs text-rose-300" title="Backspace">&#9003;</button>
+        </div>
+
+        <!-- Action Row -->
+        <div class="mt-3 flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-learn" type="button" class="px-3 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-800 border border-indigo-400/70 text-indigo-100 font-extrabold text-xs flex items-center gap-1">
+              &#128214; Learn Concept
+            </button>
+            <button id="btn-hint" type="button" class="px-3 py-2 rounded-xl bg-amber-900 hover:bg-amber-800 border border-amber-400/70 text-amber-100 font-extrabold text-xs flex items-center gap-1">
+              &#128161; Hint (1/3)
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-check" type="button" class="px-5 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-sm shadow-lg font-display tracking-wide">
+              Check Answer
+            </button>
+            <button id="btn-next" type="button" class="hidden px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black text-sm shadow-lg font-display tracking-wide">
+              Next Question &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shootout Dock (Shown during Netball Shooting Turn) -->
+    <div id="shootout-dock" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-auto flex flex-col items-center gap-2">
+      <div class="panel border-2 border-amber-400 rounded-2xl px-5 py-2.5 shadow-2xl flex items-center gap-4">
+        <div>
+          <div class="text-[11px] font-black uppercase tracking-wider text-amber-300">Netball Shootout!</div>
+          <div id="shoot-spot-label" class="text-sm font-extrabold text-white">GS · Close Post · 2 shots left</div>
+        </div>
+        <button id="btn-shoot-now" type="button" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 font-black text-base font-display shadow-xl">
+          &#127952; SHOOT!
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CLASSROOM PIN ACCESS GATE MODAL (007007!!!) -->
+    <!-- ===================================================================== -->
+    <div id="modal-pin" class="fixed inset-0 z-[60] flex items-center justify-center p-4 modal-bg">
+      <div class="panel border-2 border-amber-400/80 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-3xl shadow-lg">
+          &#128274;
+        </div>
+        <div>
+          <h2 class="text-2xl font-black font-display tracking-wide text-white">Classroom Access</h2>
+          <p class="text-xs text-slate-300 font-semibold mt-1">Enter PIN code to unlock Evergreen Maths · Surds &amp; Shoot.</p>
+        </div>
+
+        <div class="flex justify-center my-1">
+          <input type="password" id="pin-input" maxlength="9" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+            class="w-64 text-center tracking-[8px] text-2xl font-black font-mono py-2.5 rounded-2xl bg-slate-950 border-2 border-amber-400/80 text-amber-300 focus:outline-none focus:border-amber-300 shadow-inner"
+            autocomplete="off" />
+        </div>
+        <div id="pin-error" class="text-xs font-bold text-rose-400 hidden">Incorrect PIN. Please try again.</div>
+
+        <!-- Numeric & Symbol Keypad for Touchscreens / Hyperbeam -->
+        <div class="grid grid-cols-3 gap-2 max-w-[240px] mx-auto pt-1">
+          <button type="button" data-pin="1" class="pin-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-lg font-black text-white">1</button>
+          <button type="button" data-pin="2" class="pin-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-lg font-black text-white">2</button>
+          <button type="button" data-pin="3" class="pin-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-lg font-black text-white">3</button>
+          <button type="button" data-pin="4" class="pin-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-lg font-black text-white">4</button>
+          <button type="button" data-pin="5" class="pin-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-lg font-black text-white">5</button>
+          <button type="button" data-pin="6" class="pin-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-lg font-black text-white">6</button>
+          <button type="button" data-pin="7" class="pin-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-lg font-black text-white">7</button>
+          <button type="button" data-pin="8" class="pin-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-lg font-black text-white">8</button>
+          <button type="button" data-pin="9" class="pin-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-lg font-black text-white">9</button>
+          <button type="button" data-pin="!" class="pin-btn py-2.5 rounded-xl bg-amber-900 hover:bg-amber-800 border border-amber-500/60 text-lg font-black text-amber-300">!</button>
+          <button type="button" data-pin="0" class="pin-btn py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-lg font-black text-white">0</button>
+          <button type="button" data-pin="back" class="pin-btn py-2.5 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-500/50 text-base font-black text-rose-300">&#9003;</button>
+        </div>
+
+        <button id="btn-pin-unlock" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-teal-400 hover:from-amber-300 hover:to-teal-300 text-slate-950 font-black text-sm font-display shadow-lg">
+          Unlock Classroom
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LEARN CONCEPT MODAL -->
+    <!-- ===================================================================== -->
+    <div id="learn-modal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+      <div class="panel border-2 border-teal-400 rounded-3xl max-w-lg w-full p-5 shadow-2xl max-h-[88vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 id="learn-title" class="text-lg font-black text-teal-300 font-display">Learn Concept</h2>
+          <button id="btn-close-learn" type="button" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-extrabold text-slate-200">Got it! &times;</button>
+        </div>
+        <div id="learn-body"></div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MASTER MATHS FILTER MODAL (KS1–KS4 -> Strand -> Topic + World) -->
+    <!-- ===================================================================== -->
+    <div id="master-modal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+      <div class="panel border-2 border-teal-400 rounded-3xl max-w-2xl w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-xl font-black text-white font-display">Evergreen Master Maths Hub</h2>
+            <p class="text-xs text-slate-400">Pick any Key Stage &amp; Topic, then pair it with your pupil's favourite Gameplay World.</p>
+          </div>
+          <button id="btn-close-master" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-extrabold">Close &times;</button>
+        </div>
+
+        <!-- Step 1: Key Stage -->
+        <div class="mb-3">
+          <div class="text-[11px] font-black uppercase tracking-wider text-teal-400 mb-1.5">1. Key Stage</div>
+          <div id="stage-pills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Step 2: Area of Maths -->
+        <div class="mb-3">
+          <div class="text-[11px] font-black uppercase tracking-wider text-cyan-400 mb-1.5">2. Area of Maths</div>
+          <div id="strand-pills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Step 3: Topic -->
+        <div class="mb-4">
+          <div class="text-[11px] font-black uppercase tracking-wider text-amber-300 mb-1.5">3. Choose Topic</div>
+          <div id="topic-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Step 4: Gameplay World -->
+        <div>
+          <div class="text-[11px] font-black uppercase tracking-wider text-pink-400 mb-1.5">4. Gameplay World (Medium)</div>
+          <div id="world-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TUTOR SETTINGS MODAL -->
+    <!-- ===================================================================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+      <div class="panel border-2 border-cyan-400 rounded-3xl max-w-md w-full p-5 shadow-2xl">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h2 class="text-lg font-black text-cyan-300 font-display">&#9881;&#65039; Tutor Settings</h2>
+          <button id="btn-close-settings" type="button" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-extrabold">Done &times;</button>
+        </div>
+
+        <div class="space-y-4 text-sm">
+          <div>
+            <div class="flex justify-between font-bold mb-1">
+              <span>Questions per Netball Turn</span>
+              <span id="set-q-per-shot-val" class="text-yellow-300 font-black">3</span>
+            </div>
+            <input id="set-q-per-shot" type="range" min="1" max="5" value="3" class="w-full accent-teal-400" />
+          </div>
+
+          <div>
+            <div class="flex justify-between font-bold mb-1">
+              <span>Shots per Turn</span>
+              <span id="set-shots-per-turn-val" class="text-yellow-300 font-black">2</span>
+            </div>
+            <input id="set-shots-per-turn" type="range" min="1" max="3" value="2" class="w-full accent-teal-400" />
+          </div>
+
+          <label class="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer">
+            <span class="font-bold">Enable Step-by-Step Hints</span>
+            <input id="set-hints" type="checkbox" checked class="w-5 h-5 accent-teal-400" />
+          </label>
+
+          <button id="btn-test-shot" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-teal-400 hover:from-amber-400 hover:to-teal-300 text-slate-950 font-black text-sm font-display shadow-lg">
+            &#127952; Demo a Netball Shot Now!
+          </button>
+
+          <div class="text-[11px] text-slate-400 leading-relaxed pt-1 border-t border-slate-800">
+            <strong>Direct Student Link Tip:</strong> Add <code class="text-teal-300">?level=2&amp;locked=1</code> to the URL to open straight on Level 2 with the Topics hub hidden.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zero-build modular scripts (works locally & on GitHub Pages) -->
+  <script src="content/registry.js"></script>
+  <script src="content/ks4-surds.js"></script>
+  <script src="worlds/netball.js"></script>
+  <script src="core/engine.js"></script>
+</body>
+</html>
