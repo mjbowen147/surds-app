@@ -415,7 +415,7 @@
 
   function startHintCooldown() {
     if (hintTimer) clearInterval(hintTimer);
-    state.hintCooldown = 3;
+    state.hintCooldown = 5;
     updateHUD();
     hintTimer = setInterval(() => {
       state.hintCooldown--;
