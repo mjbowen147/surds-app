@@ -86,6 +86,10 @@
     totalGoals: 0,
     totalShots: 0,
     hintsEnabled: true,
+    yourTurnEnabled: true,
+    yourTurnRequired: false,
+    yourTurnDone: false,
+    activeYtInput: null,
     muted: false,
     inShootout: false,
 
@@ -211,6 +215,13 @@
     hintBox.classList.add('hidden');
     hintBox.innerHTML = '';
 
+    // Reset "Your Turn" panel on new question
+    state.yourTurnRequired = false;
+    state.yourTurnDone = false;
+    state.activeYtInput = null;
+    const ytPanel = $('your-turn-panel');
+    if (ytPanel) ytPanel.classList.add('hidden');
+
     const inputArea = $('q-input-area');
     const keypad = $('q-keypad');
     const checkBtn = $('btn-check');
@@ -313,6 +324,10 @@
 
   function handleMCQ(val, clickedBtn) {
     if (state.solvedCurrent || state.inShootout) return;
+    if (state.yourTurnRequired && !state.yourTurnDone) {
+      onAnswerWrong('First type each of the 3 steps in the "Your Turn" box on the right!', true);
+      return;
+    }
     const q = getQuestion();
     if (val === q.correctValue) {
       clickedBtn.classList.remove('bg-slate-800', 'border-slate-600');
@@ -327,6 +342,10 @@
 
   function checkCurrentAnswer() {
     if (state.solvedCurrent || state.inShootout) return;
+    if (state.yourTurnRequired && !state.yourTurnDone) {
+      onAnswerWrong('First type each of the 3 steps in the "Your Turn" box on the right!', true);
+      return;
+    }
     const q = getQuestion();
     let user = {};
     if (q.inputType === 'int') {
@@ -395,6 +414,111 @@
     renderQuestion();
   }
 
+  // =========================================================================
+  // "MY TURN / YOUR TURN" STEP-TYPING PANEL (Triggered on Hint 3/3)
+  // =========================================================================
+  function stripHtml(html) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    return (tmp.textContent || tmp.innerText || '').trim();
+  }
+
+  function extractKeyTokens(hintText) {
+    // Extract unique numbers from the hint step so pupil must engage with the actual maths
+    const nums = hintText.match(/\d+/g) || [];
+    const unique = [];
+    nums.forEach(n => { if (!unique.includes(n)) unique.push(n); });
+    return unique;
+  }
+
+  function isStepTypedEnough(userText, hintPlain) {
+    const cleaned = userText.trim().toLowerCase();
+    if (cleaned.length < 3) return false;
+    const keyNums = extractKeyTokens(hintPlain);
+    if (keyNums.length === 0) {
+      return cleaned.length >= 8;
+    }
+    // Check that at least the key numbers (up to first 3 unique numbers, or all if <= 3) appear in what they typed
+    const required = keyNums.slice(0, Math.min(3, keyNums.length));
+    const matched = required.filter(num => cleaned.includes(num)).length;
+    return matched >= Math.max(1, required.length - (required.length >= 3 ? 1 : 0)) && cleaned.length >= 4;
+  }
+
+  function openYourTurnPanel(q) {
+    if (!state.yourTurnEnabled || state.solvedCurrent) return;
+    state.yourTurnRequired = true;
+    state.yourTurnDone = false;
+
+    const panel = $('your-turn-panel');
+    const stepsEl = $('yt-steps');
+    const plainHints = q.hints.map(stripHtml);
+    const stepNames = ['Step 1', 'Step 2', 'Step 3'];
+
+    stepsEl.innerHTML = plainHints.map((txt, i) => `
+      <div class="yt-row flex flex-col gap-1">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-extrabold text-amber-300">${stepNames[i]}</label>
+          <span id="yt-tick-${i}" class="text-[11px] font-black text-slate-500">Type step...</span>
+        </div>
+        <input id="yt-inp-${i}" data-idx="${i}" type="text" autocomplete="off"
+          placeholder="Copy or write ${stepNames[i].toLowerCase()}..."
+          class="yt-inp w-full px-2.5 py-2 rounded-xl bg-slate-900 border-2 border-slate-700 focus:border-amber-400 text-xs font-bold text-white focus:outline-none" />
+      </div>
+    `).join('');
+
+    const inputs = Array.from(stepsEl.querySelectorAll('.yt-inp'));
+    state.activeYtInput = inputs[0] || null;
+
+    function evaluateAllSteps() {
+      let doneCount = 0;
+      inputs.forEach((inp, idx) => {
+        const ok = isStepTypedEnough(inp.value, plainHints[idx]);
+        const tick = $(`yt-tick-${idx}`);
+        if (ok) {
+          doneCount++;
+          tick.textContent = '✓ Done';
+          tick.className = 'text-[11px] font-black text-emerald-400';
+          inp.classList.remove('border-slate-700');
+          inp.classList.add('border-emerald-400');
+        } else {
+          tick.textContent = 'Type step...';
+          tick.className = 'text-[11px] font-black text-slate-500';
+          inp.classList.remove('border-emerald-400');
+          inp.classList.add('border-slate-700');
+        }
+      });
+
+      $('yt-progress').textContent = `${doneCount} / ${inputs.length}`;
+      const wasDone = state.yourTurnDone;
+      state.yourTurnDone = doneCount === inputs.length;
+
+      const statusEl = $('yt-status');
+      if (state.yourTurnDone) {
+        statusEl.textContent = '✅ All 3 steps done! Now check your final answer!';
+        statusEl.className = 'mt-2.5 text-[11px] font-black text-emerald-300 text-center';
+        if (!wasDone) playSound('correct');
+      } else {
+        statusEl.textContent = `Complete ${inputs.length - doneCount} more ${inputs.length - doneCount === 1 ? 'step' : 'steps'} to unlock Check Answer!`;
+        statusEl.className = 'mt-2.5 text-[11px] font-bold text-amber-200 text-center';
+      }
+    }
+
+    inputs.forEach((inp, idx) => {
+      inp.addEventListener('focus', () => { state.activeYtInput = inp; });
+      inp.addEventListener('input', evaluateAllSteps);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (idx + 1 < inputs.length) inputs[idx + 1].focus();
+        }
+      });
+    });
+
+    evaluateAllSteps();
+    panel.classList.remove('hidden');
+    if (inputs[0]) inputs[0].focus();
+  }
+
   function revealNextHint() {
     if (!state.hintsEnabled) return;
     const q = getQuestion();
@@ -412,6 +536,9 @@
       </div>`;
     }
     hintBox.innerHTML = html;
+    if (state.hintStep === q.hints.length) {
+      openYourTurnPanel(q);
+    }
     updateHUD();
   }
 
@@ -909,6 +1036,7 @@
     $('set-shots-per-turn').value = state.shotsPerTurn;
     $('set-shots-per-turn-val').textContent = state.shotsPerTurn;
     $('set-hints').checked = state.hintsEnabled;
+    $('set-your-turn').checked = state.yourTurnEnabled;
     $('settings-modal').classList.remove('hidden');
   }
 
@@ -1077,6 +1205,26 @@
     $('set-hints').addEventListener('change', (e) => {
       state.hintsEnabled = e.target.checked;
       updateHUD();
+    });
+    $('set-your-turn').addEventListener('change', (e) => {
+      state.yourTurnEnabled = e.target.checked;
+      if (!state.yourTurnEnabled) {
+        state.yourTurnRequired = false;
+        $('your-turn-panel').classList.add('hidden');
+      }
+    });
+
+    // Quick maths symbol insert buttons for "Your Turn" inputs
+    document.querySelectorAll('.yt-sym').forEach(btn => {
+      btn.addEventListener('click', () => {
+        playSound('click');
+        const inp = state.activeYtInput || $('yt-inp-0');
+        if (!inp) return;
+        const sym = btn.dataset.sym;
+        inp.value += sym;
+        inp.focus();
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
     });
     $('btn-test-shot').addEventListener('click', () => {
       $('settings-modal').classList.add('hidden');
